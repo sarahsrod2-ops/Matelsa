@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mattelsa — Vitrina NFT (Simulada)</title>
+<style>
+  /* ------ Estilo: Mattelsa inspired (urbano, high-contrast) ------ */
+  :root{
+    --bg: #ffffff;
+    --ink: #0b0b0b;
+    --muted:#6b6b6b;
+    --accent:#111111; /* fuerte negro */
+    --accent-2:#e6b000; /* pequeño acento dorado para "edición" */
+    --glass: rgba(0,0,0,0.04);
+    --card-radius:12px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family: "Inter", system-ui, -apple-system, "Helvetica Neue", Arial;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    line-height:1.35;
+  }
+
+  header{
+    background:linear-gradient(180deg,#000 0%, #111 100%);
+    color:#fff;padding:28px 20px;text-align:left;
+    display:flex;gap:18px;align-items:center;
+  }
+  header .logo{
+    width:72px;height:72px;border-radius:10px;background:#fff;color:#000;
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;
+    letter-spacing:1px;
+  }
+  header .brand {
+    font-weight:900;font-size:20px;letter-spacing:1px;
+  }
+  header p { margin:2px 0 0; color:#ddd; font-size:13px; max-width:700px;}
+
+  main{padding:22px;max-width:1200px;margin:0 auto;}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px;}
+  .search{flex:1;min-width:200px}
+  .btn{
+    background:#000;color:#fff;border:0;padding:10px 12px;border-radius:8px;cursor:pointer;font-weight:700;
+  }
+  .btn.ghost{background:transparent;color:#000;border:2px solid #000}
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;
+  }
+
+  .card{
+    background:linear-gradient(180deg,#fff,#fafafa);
+    border-radius:var(--card-radius);overflow:hidden;border:1px solid var(--glass);
+    box-shadow:0 4px 14px rgba(12,12,12,0.04);
+    display:flex;flex-direction:column;cursor:pointer;transition:transform .18s, box-shadow .18s;
+  }
+  .card:hover{transform:translateY(-6px);box-shadow:0 12px 30px rgba(10,10,10,0.09)}
+  .art{height:180px;background:#eee;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .art img{width:100%;height:100%;object-fit:cover;display:block}
+  .card-body{padding:12px 14px;flex:1;display:flex;flex-direction:column}
+  .title{font-weight:800;font-size:15px;letter-spacing:0.6px;text-transform:uppercase}
+  .meta{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .tag{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid #222;background:#fff}
+  .edition{margin-left:auto;font-weight:800;color:var(--accent-2);font-size:12px;padding:4px 8px;border-radius:6px;border:1px dashed rgba(0,0,0,0.08)}
+  .desc{color:var(--muted);font-size:13px;margin-top:10px;flex:1}
+  .foot{display:flex;gap:8px;margin-top:12px;align-items:center}
+  .small{font-size:12px;color:var(--muted)}
+  .mono {font-family:var(--mono);font-size:12px;color:#222;padding:6px 8px;border-radius:8px;background:#fafafa;border:1px solid var(--glass)}
+
+  /* modal */
+  .modal-back{position:fixed;inset:0;background:rgba(3,3,3,0.5);display:none;align-items:center;justify-content:center;padding:20px}
+  .modal{background:#fff;border-radius:12px;max-width:900px;width:100%;box-shadow:0 18px 60px rgba(0,0,0,0.5);overflow:hidden}
+  .modal-grid{display:grid;grid-template-columns:1fr 360px;gap:0}
+  .m-left{padding:18px}
+  .m-right{padding:18px;background:#fafafa;border-left:1px solid var(--glass)}
+  .close-btn{background:transparent;border:0;font-weight:900;font-size:18px;cursor:pointer;color:#666}
+
+  /* QR area */
+  .qr-canvas{display:block;margin:10px auto;border:6px solid #fff;border-radius:10px;background:#fff;padding:6px}
+
+  footer{padding:28px 22px;text-align:center;color:var(--muted);font-size:13px}
+  .notice{margin-top:10px;color:#5a5a5a;font-size:13px}
+
+  /* responsive */
+  @media (max-width:880px){
+    .modal-grid{grid-template-columns:1fr}
+    .m-right{border-left:0;border-top:1px solid var(--glass)}
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="logo">M</div>
+    <div>
+      <div class="brand">Mattelsa — Vitrina NFT</div>
+      <p>Simulación local de NFTs: prendas digitales, accesos VIP, descuentos y coleccionables — inspirados en la línea de ropa (hombre/mujer) y gorras de Mattelsa.</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <input id="search" class="search" placeholder="Buscar por nombre, categoría (ej. Prenda Avatar, Descuento, VIP)..." />
+      <button class="btn" onclick="renderGallery()">Filtrar</button>
+      <button class="btn ghost" onclick="openMint()" title="Crear/Mintear un NFT simulado">+ Mintear NFT</button>
+      <div style="margin-left:auto" class="small">Simulación local • sin conexión a blockchain real</div>
+    </div>
+
+    <section id="gallery" class="grid" aria-live="polite"></section>
+
+    <div class="notice">
+      <strong>Nota:</strong> Esto es una demo educativa / prototipo local — no representa títulos de propiedad real ni se conecta a redes distribuídas. Puedes descargar el JSON de cada NFT y el QR para exhibirlo.
+    </div>
+  </main>
+
+  <!-- Modal detalle / mint -->
+  <div id="modalBack" class="modal-back" role="dialog" aria-hidden="true">
+    <div class="modal" role="document" aria-modal="true">
+      <div class="modal-grid">
+        <div class="m-left">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div id="m-title" style="font-weight:900;font-size:18px"></div>
+              <div id="m-sub" style="font-size:13px;color:var(--muted);margin-top:6px"></div>
+            </div>
+            <button class="close-btn" onclick="closeModal()">✕</button>
+          </div>
+
+          <div id="m-art" style="margin-top:14px;border-radius:10px;overflow:hidden;background:#eee;height:360px;display:flex;align-items:center;justify-content:center">
+            <img id="m-img" src="" alt="" style="max-width:100%;max-height:100%;object-fit:cover">
+          </div>
+
+          <div id="m-desc" style="margin-top:12px;color:var(--muted);font-size:14px"></div>
+
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="mintBtn" onclick="mintCurrent()">Mintear (simulado)</button>
+            <button class="btn ghost" onclick="downloadCurrentJSON()">Descargar JSON</button>
+            <button class="btn ghost" onclick="generateQR()">Generar QR</button>
+          </div>
+
+          <div id="m-hash" style="margin-top:12px"></div>
+        </div>
+
+        <aside class="m-right">
+          <div style="font-weight:800">Metadatos</div>
+          <pre id="m-meta" class="mono" style="margin-top:10px;max-height:420px;overflow:auto;padding:10px"></pre>
+
+          <div style="margin-top:12px">
+            <div style="font-weight:800">Historial local</div>
+            <div id="m-log" class="small" style="margin-top:8px;color:var(--muted)">No hay eventos aún</div>
+          </div>
+
+          <canvas id="qrCanvas" width="220" height="220" class="qr-canvas" style="display:none"></canvas>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Mattelsa — Demo NFT (simulada) • Hecha para exhibición y enseñanza • No usar datos reales.
+  </footer>
+
+<script>
+/* ==========================
+   Datos base: NFTs iniciales
+   ========================== */
+
+const SAMPLE_NFTS = [
+  {
+    id: "MTL-VIP-001",
+    name: "Acceso VIP Mattelsa — Backstage Digital",
+    category: "Acceso VIP",
+    description: "Acceso virtual exclusivo a eventos Mattelsa + sala VIP en transmisiones. Válido para 1 persona.",
+    sku: "VIP-001",
+    edition: "Open",
+    image: "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=3a2b3bbd95d1c1a2b3b1f1f2c0525a0b",
+    tags:["evento","vip","experiencia"]
+  },
+  {
+    id: "MTL-AVT-001",
+    name: "Chaqueta Digital — Street Edition",
+    category: "Prenda Avatar",
+    description: "Chaqueta urbana digital (ed. limitada) para usar en avatares y apps de metaverso con look Mattelsa.",
+    sku: "AVT-JKT-01",
+    edition: "Limited 250",
+    image: "https://images.unsplash.com/photo-1520975698516-2f6d7f0d8d6b?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=8b1c2b3c4d5e6f7a8b9c0d1e2f3a4b5c",
+    tags:["avatar","prenda","limited"]
+  },
+  {
+    id: "MTL-HAT-001",
+    name: "Gorra Mattelsa — Classic Cap (voucher)",
+    category: "Descuento",
+    description: "Voucher: 20% de descuento en la compra de gorras físicas Mattelsa. Código canjeable en tienda (simulado).",
+    sku: "DSC-HAT-20",
+    edition: "Voucher",
+    image: "https://images.unsplash.com/photo-1602810319937-d4c4f1f6b4aa?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=de23412acb4f7",
+    tags:["gorra","descuento","voucher"]
+  },
+  {
+    id: "MTL-EXP-001",
+    name: "Experiencia Interactiva — Showroom Immersivo",
+    category: "Experiencia",
+    description: "Entrada a experiencia interactiva con diseñador: recorrido virtual y Q&A privado.",
+    sku: "EXP-SHOW-1",
+    edition: "Open",
+    image: "https://images.unsplash.com/photo-1534790566855-4cb788d389ec?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=6e2b3c4d5f6a7b8c9d0e1f2a3b4c5d6e",
+    tags:["experiencia","showroom"]
+  },
+  {
+    id: "MTL-ART-001",
+    name: "Coleccionable Gráfico — Edición Callejera #12",
+    category: "Coleccionable",
+    description: "Obra gráfica numerada (1/100). Arte inspirado en texturas y cortes Mattelsa.",
+    sku: "COL-LTD-012",
+    edition: "1/100",
+    image: "https://images.unsplash.com/photo-1506784983877-45594efa4cbe?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c2d",
+    tags:["coleccionable","arte","numerado"]
+  }
+];
+
+/* ==========================
+   Estado local
+   ========================== */
+
+let state = {
+  nfts: JSON.parse(localStorage.getItem("mtl_nfts_v1") || "null") || SAMPLE_NFTS.slice(),
+  events: JSON.parse(localStorage.getItem("mtl_events_v1") || "null") || []
+};
+
+function saveState(){
+  localStorage.setItem("mtl_nfts_v1", JSON.stringify(state.nfts));
+  localStorage.setItem("mtl_events_v1", JSON.stringify(state.events));
+}
+
+/* ==========================
+   Utilidades (sha256, uuid simple)
+   ========================== */
+
+async function sha256Hex(str){
+  const data = new TextEncoder().encode(str);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2,"0")).join("");
+}
+
+function uid(prefix="ID"){
+  return prefix + "-" + Math.random().toString(36).slice(2,9).toUpperCase();
+}
+
+/* ==========================
+   Renderizado galería
+   ========================== */
+
+function cardHTML(n){
+  return `
+    <article class="card" role="article" onclick="openDetail('${n.id}')">
+      <div class="art"><img src="${n.image}" alt="${escapeHtml(n.name)}"></div>
+      <div class="card-body">
+        <div class="title">${escapeHtml(n.name)}</div>
+        <div class="meta">
+          <span class="tag">${escapeHtml(n.category)}</span>
+          <div class="edition">${escapeHtml(n.edition || "")}</div>
+        </div>
+        <div class="desc">${escapeHtml(n.description)}</div>
+        <div class="foot">
+          <div class="mono">${escapeHtml(n.sku || n.id)}</div>
+          <div style="margin-left:auto" class="small">${n.tags?.join(" · ") || ""}</div>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderGallery(){
+  const q = (document.getElementById("search").value || "").trim().toLowerCase();
+  const container = document.getElementById("gallery");
+  let list = state.nfts.slice();
+  if(q){
+    list = list.filter(n =>
+      (n.name||"").toLowerCase().includes(q) ||
+      (n.category||"").toLowerCase().includes(q) ||
+      (n.tags||[]).join(" ").toLowerCase().includes(q)
+    );
+  }
+  if(!list.length){
+    container.innerHTML = `<div style="grid-column:1/-1;padding:28px;text-align:center;color:var(--muted)">No se encontraron NFTs que coincidan.</div>`;
+    return;
+  }
+  container.innerHTML = list.map(cardHTML).join("");
+}
+
+/* ==========================
+   Modal y detalle
+   ========================== */
+
+let currentNFT = null;
+
+function openDetail(id){
+  currentNFT = state.nfts.find(x=>x.id===id);
+  if(!currentNFT) return;
+  document.getElementById("m-title").textContent = currentNFT.name;
+  document.getElementById("m-sub").textContent = `${currentNFT.category} • ${currentNFT.sku || currentNFT.id}`;
+  document.getElementById("m-img").src = currentNFT.image;
+  document.getElementById("m-desc").textContent = currentNFT.description;
+  document.getElementById("m-meta").textContent = JSON.stringify(currentNFT, null, 2);
+  document.getElementById("m-hash").textContent = "";
+  document.getElementById("m-log").textContent = generateEventsText();
+  document.getElementById("qrCanvas").style.display = "none";
+  document.getElementById("modalBack").style.display = "flex";
+  document.getElementById("modalBack").setAttribute("aria-hidden","false");
+}
+
+function closeModal(){
+  document.getElementById("modalBack").style.display = "none";
+  document.getElementById("modalBack").setAttribute("aria-hidden","true");
+  currentNFT = null;
+}
+
+/* ==========================
+   Mint (simulado) -> crea tokenId, huella, evento
+   ========================== */
+
+async function mintCurrent(){
+  if(!currentNFT) return alert("No hay NFT seleccionado.");
+  // simulamos crear un token -> id único y fingerprint sha256 de metadata
+  const tokenId = uid("MTL-TKN");
+  const ts = new Date().toISOString();
+  const metadata = {
+    tokenId,
+    mintedAt: ts,
+    nftId: currentNFT.id,
+    name: currentNFT.name,
+    sku: currentNFT.sku,
+    edition: currentNFT.edition,
+    issuer: "Mattelsa Demo",
+    metaVersion: "v1"
+  };
+  const hash = await sha256Hex(JSON.stringify({metadata, random: Math.random()}));
+  metadata.fingerprint = hash;
+  // guardar evento local
+  state.events.unshift({type:"MINT", ts, tokenId, nftId:currentNFT.id, fingerprint:hash});
+  saveState();
+  document.getElementById("m-hash").innerHTML = `<div style="margin-top:8px">Token creado: <span class="mono">${tokenId}</span></div>
+    <div style="margin-top:6px">Huella (SHA-256): <div class="mono" style="margin-top:6px">${hash}</div></div>`;
+  document.getElementById("m-log").textContent = generateEventsText();
+  // permitir descargar JSON
+  // también agregamos tokenId dentro de la propia NFT (simulación)
+  currentNFT.latestToken = tokenId;
+  saveState();
+  renderGallery();
+}
+
+/* ==========================
+   Descargar JSON de metadata
+   ========================== */
+
+function downloadCurrentJSON(){
+  if(!currentNFT) return;
+  const payload = {
+    id: currentNFT.id,
+    name: currentNFT.name,
+    sku: currentNFT.sku,
+    category: currentNFT.category,
+    edition: currentNFT.edition,
+    description: currentNFT.description,
+    image: currentNFT.image,
+    mintedTokens: state.events.filter(e=>e.nftId===currentNFT.id).map(e=>({tokenId:e.tokenId, ts:e.ts, fingerprint:e.fingerprint}))
+  };
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${currentNFT.sku || currentNFT.id}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ==========================
+   QR: generador simple (data URL con JSON)
+   ========================== */
+
+function generateQR(){
+  if(!currentNFT) return;
+  // construimos un payload pequeño
+  const payload = {
+    id: currentNFT.id,
+    name: currentNFT.name,
+    sku: currentNFT.sku,
+    edition: currentNFT.edition,
+    url: location.href  // referencia local
+  };
+  const txt = JSON.stringify(payload);
+  // Dibujar QR mediante algoritmo tiny (no librerías). Implementaremos un QR rudimentario:
+  // Usaremos API externa de generación de QR en data URL (por ser una demo local offline preferible evitar web requests,
+  // pero crear un encoder QR completo es pesado: por simplicidad creamos una imagen con texto representando el JSON).
+  // Alternativa: dibujar el texto en canvas para imprimir escaneable mediante lector de texto QR offline no funcionally.
+  // Para demo: mostraremos el JSON en canvas (legible) y como fallback el usuario puede descargar el JSON.
+  const c = document.getElementById("qrCanvas");
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0,0,c.width,c.height);
+  ctx.fillStyle = "#000";
+  ctx.font = "11px " + (window.getComputedStyle(document.body).fontFamily || "Arial");
+  wrapText(ctx, txt, 8, 18, c.width-16, 12);
+  c.style.display = "block";
+}
+
+/* very small text wrapper */
+function wrapText(ctx, text, x, y, maxWidth, lineHeight){
+  const words = text.split(' ');
+  let line = '';
+  let py = y;
+  for(let n=0;n<words.length;n++){
+    const testLine = line + words[n] + ' ';
+    const metrics = ctx.measureText(testLine);
+    if(metrics.width > maxWidth && n>0){
+      ctx.fillText(line, x, py);
+      line = words[n] + ' ';
+      py += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  ctx.fillText(line, x, py);
+}
+
+/* ==========================
+   Mintear nuevo NFT (formulario rápido)
+   ========================== */
+
+function openMint(){
+  // Simple prompt flow (sin popups complejos)
+  const name = prompt("Nombre del NFT (ej. Gorra Digital Classic):", "Nuevo Item Mattelsa");
+  if(!name) return;
+  const category = prompt("Categoría (Acceso VIP / Prenda Avatar / Descuento / Experiencia / Coleccionable):", "Prenda Avatar");
+  const desc = prompt("Descripción corta:", "Descripción del item...");
+  const image = prompt("URL imagen (o deja en blanco para placeholder):", "");
+  const sku = uid("SKU");
+  const item = {
+    id: uid("MTL"),
+    name, category, description:desc,
+    sku, edition:"Open",
+    image: image || "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=dummylink",
+    tags: [ (category||"").toLowerCase().split(" ")[0] ]
+  };
+  state.nfts.unshift(item);
+  state.events.unshift({type:"CREATE_NFT", ts:new Date().toISOString(), nftId:item.id});
+  saveState();
+  renderGallery();
+  openDetail(item.id);
+}
+
+/* ==========================
+   Helpers / eventos
+   ========================== */
+
+function generateEventsText(){
+  if(!state.events.length) return "No hay eventos locales.";
+  return state.events.slice(0,8).map(e=> `${e.ts} • ${e.type} • ${e.nftId || e.tokenId || ""}`).join("\n");
+}
+
+function escapeHtml(s){ return (s||"").toString().replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])); }
+
+/* ==========================
+   Inicialización
+   ========================== */
+
+window.addEventListener("load", () => {
+  renderGallery();
+
+  // buscar Enter en búsqueda
+  document.getElementById("search").addEventListener("keydown", (e)=> {
+    if(e.key === "Enter") renderGallery();
+  });
+
+  // cerrar modal al clic fuera
+  document.getElementById("modalBack").addEventListener("click", (e)=>{
+    if(e.target.id === "modalBack") closeModal();
+  });
+});
+
+/* ==========================
+   Pequeñas pruebas manuales (para el docente)
+   ==========================
+   1. Abrir la página: verás 5 NFTs iniciales.
+   2. Clic en una tarjeta -> modal con metadata.
+   3. Pulsar "Mintear (simulado)" -> genera token + fingerprint (SHA-256) y lo guarda localmente.
+   4. Pulsar "Descargar JSON" -> descarga metadata local.
+   5. Pulsar "Generar QR" -> dibuja el JSON en canvas (para exhibición/impresión).
+   6. Botón "+ Mintear NFT" permite crear un nuevo NFT de prueba.
+   7. Revisar localStorage: key "mtl_nfts_v1" y "mtl_events_v1".
+   ========================== */
+</script>
+</body>
+</html>
